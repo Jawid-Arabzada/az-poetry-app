@@ -1,21 +1,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import {
-    FlatList,
-    I18nManager,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  FlatList,
+  I18nManager,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import { poems } from "../data/poems";
 import { poets } from "../data/poet";
 
@@ -55,24 +57,45 @@ export default function HomeScreen() {
       : [...bookmarks, id];
 
     setBookmarks(updated);
+
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   };
 
   const increaseFontSize = () => {
-    if (poemFontSize < 28) setPoemFontSize(poemFontSize + 2);
+    if (poemFontSize < 28) {
+      setPoemFontSize(poemFontSize + 2);
+    }
   };
 
   const decreaseFontSize = () => {
-    if (poemFontSize > 14) setPoemFontSize(poemFontSize - 2);
+    if (poemFontSize > 14) {
+      setPoemFontSize(poemFontSize - 2);
+    }
+  };
+
+  const sharePoem = async (poem: any) => {
+    const poet = getPoet(poem.poetId);
+
+    await Share.share({
+      message: `${poem.title}
+
+${poem.text}
+
+شاعر: ${poet?.name || ""}
+
+از اپ کتاب شعر فارسی`,
+    });
   };
 
   const tags = useMemo(() => {
     const all = poems.flatMap((poem) => poem.hashtags || []);
+
     return ["همه", "ذخیره‌شده", ...new Set(all)];
   }, []);
 
   const filteredPoems = poems.filter((poem) => {
     const poet = getPoet(poem.poetId);
+
     const keyword = search.trim().toLowerCase();
 
     const matchSearch =
@@ -109,9 +132,11 @@ export default function HomeScreen() {
 
         <ScrollView style={styles.reader} showsVerticalScrollIndicator={false}>
           <Text style={styles.readerTitle}>{selectedPoet.name}</Text>
+
           <Text style={styles.readerPoet}>
             زادگاه: {selectedPoet.birthplace}
           </Text>
+
           <Text style={styles.readerPoet}>سبک: {selectedPoet.style}</Text>
 
           <View style={styles.readerTagBox}>
@@ -125,6 +150,7 @@ export default function HomeScreen() {
           <View style={styles.divider} />
 
           <Text style={styles.bioTitle}>زندگی‌نامه شاعر</Text>
+
           <Text style={styles.bioText}>{selectedPoet.bio}</Text>
 
           <View style={styles.divider} />
@@ -137,6 +163,7 @@ export default function HomeScreen() {
               style={styles.poetPoemItem}
               onPress={() => {
                 setSelectedPoet(null);
+
                 setSelectedPoem(poem);
               }}
             >
@@ -152,6 +179,7 @@ export default function HomeScreen() {
 
   if (selectedPoem) {
     const saved = bookmarks.includes(selectedPoem.id);
+
     const poet = getPoet(selectedPoem.poetId);
 
     return (
@@ -181,6 +209,17 @@ export default function HomeScreen() {
             >
               <MaterialCommunityIcons
                 name="magnify-plus-outline"
+                size={22}
+                color="#FFF6D9"
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={() => sharePoem(selectedPoem)}
+            >
+              <MaterialCommunityIcons
+                name="share-variant-outline"
                 size={22}
                 color="#FFF6D9"
               />
@@ -216,6 +255,7 @@ export default function HomeScreen() {
               styles.fullPoem,
               {
                 fontSize: poemFontSize,
+
                 lineHeight: poemFontSize * 2.1,
               },
             ]}
@@ -233,7 +273,9 @@ export default function HomeScreen() {
 
       <View style={styles.header}>
         <Text style={styles.logo}>☘</Text>
+
         <Text style={styles.appTitle}>کتاب شعر فارسی</Text>
+
         <Text style={styles.appSubtitle}>
           خواندن، جستجو و ذخیره شعرهای دلخواه
         </Text>
@@ -260,6 +302,7 @@ export default function HomeScreen() {
               key={tag}
               style={[
                 styles.tagButton,
+
                 activeTag === tag && styles.activeTagButton,
               ]}
               onPress={() => setActiveTag(tag)}
@@ -267,6 +310,7 @@ export default function HomeScreen() {
               <Text
                 style={[
                   styles.tagText,
+
                   activeTag === tag && styles.activeTagText,
                 ]}
               >
@@ -289,6 +333,7 @@ export default function HomeScreen() {
               <TouchableOpacity
                 style={[
                   styles.pageButton,
+
                   currentPage === 1 && styles.disabledButton,
                 ]}
                 disabled={currentPage === 1}
@@ -304,6 +349,7 @@ export default function HomeScreen() {
               <TouchableOpacity
                 style={[
                   styles.pageButton,
+
                   currentPage === totalPages && styles.disabledButton,
                 ]}
                 disabled={currentPage === totalPages}
@@ -316,7 +362,9 @@ export default function HomeScreen() {
         }
         renderItem={({ item, index }) => {
           const saved = bookmarks.includes(item.id);
+
           const poet = getPoet(item.poetId);
+
           const poemNumber = (currentPage - 1) * poemsPerPage + index + 1;
 
           return (
@@ -328,6 +376,7 @@ export default function HomeScreen() {
 
               <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
+
                 <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
               </View>
 
