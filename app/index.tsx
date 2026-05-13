@@ -57,20 +57,15 @@ export default function HomeScreen() {
       : [...bookmarks, id];
 
     setBookmarks(updated);
-
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   };
 
   const increaseFontSize = () => {
-    if (poemFontSize < 28) {
-      setPoemFontSize(poemFontSize + 2);
-    }
+    if (poemFontSize < 28) setPoemFontSize(poemFontSize + 2);
   };
 
   const decreaseFontSize = () => {
-    if (poemFontSize > 14) {
-      setPoemFontSize(poemFontSize - 2);
-    }
+    if (poemFontSize > 14) setPoemFontSize(poemFontSize - 2);
   };
 
   const sharePoem = async (poem: any) => {
@@ -87,15 +82,20 @@ ${poem.text}
     });
   };
 
+  const openRandomPoem = () => {
+    if (poems.length === 0) return;
+
+    const randomIndex = Math.floor(Math.random() * poems.length);
+    setSelectedPoem(poems[randomIndex]);
+  };
+
   const tags = useMemo(() => {
     const all = poems.flatMap((poem) => poem.hashtags || []);
-
     return ["همه", "ذخیره‌شده", ...new Set(all)];
   }, []);
 
   const filteredPoems = poems.filter((poem) => {
     const poet = getPoet(poem.poetId);
-
     const keyword = search.trim().toLowerCase();
 
     const matchSearch =
@@ -132,11 +132,9 @@ ${poem.text}
 
         <ScrollView style={styles.reader} showsVerticalScrollIndicator={false}>
           <Text style={styles.readerTitle}>{selectedPoet.name}</Text>
-
           <Text style={styles.readerPoet}>
             زادگاه: {selectedPoet.birthplace}
           </Text>
-
           <Text style={styles.readerPoet}>سبک: {selectedPoet.style}</Text>
 
           <View style={styles.readerTagBox}>
@@ -150,7 +148,6 @@ ${poem.text}
           <View style={styles.divider} />
 
           <Text style={styles.bioTitle}>زندگی‌نامه شاعر</Text>
-
           <Text style={styles.bioText}>{selectedPoet.bio}</Text>
 
           <View style={styles.divider} />
@@ -163,7 +160,6 @@ ${poem.text}
               style={styles.poetPoemItem}
               onPress={() => {
                 setSelectedPoet(null);
-
                 setSelectedPoem(poem);
               }}
             >
@@ -179,7 +175,6 @@ ${poem.text}
 
   if (selectedPoem) {
     const saved = bookmarks.includes(selectedPoem.id);
-
     const poet = getPoet(selectedPoem.poetId);
 
     return (
@@ -255,7 +250,6 @@ ${poem.text}
               styles.fullPoem,
               {
                 fontSize: poemFontSize,
-
                 lineHeight: poemFontSize * 2.1,
               },
             ]}
@@ -273,9 +267,7 @@ ${poem.text}
 
       <View style={styles.header}>
         <Text style={styles.logo}>☘</Text>
-
         <Text style={styles.appTitle}>کتاب شعر فارسی</Text>
-
         <Text style={styles.appSubtitle}>
           خواندن، جستجو و ذخیره شعرهای دلخواه
         </Text>
@@ -290,6 +282,15 @@ ${poem.text}
         textAlign="right"
       />
 
+      <TouchableOpacity style={styles.randomButton} onPress={openRandomPoem}>
+        <MaterialCommunityIcons
+          name="shuffle-variant"
+          size={22}
+          color="#FFF6D9"
+        />
+        <Text style={styles.randomButtonText}>شعر تصادفی</Text>
+      </TouchableOpacity>
+
       <View style={styles.tagsOuter}>
         <ScrollView
           horizontal
@@ -302,7 +303,6 @@ ${poem.text}
               key={tag}
               style={[
                 styles.tagButton,
-
                 activeTag === tag && styles.activeTagButton,
               ]}
               onPress={() => setActiveTag(tag)}
@@ -310,7 +310,6 @@ ${poem.text}
               <Text
                 style={[
                   styles.tagText,
-
                   activeTag === tag && styles.activeTagText,
                 ]}
               >
@@ -333,7 +332,6 @@ ${poem.text}
               <TouchableOpacity
                 style={[
                   styles.pageButton,
-
                   currentPage === 1 && styles.disabledButton,
                 ]}
                 disabled={currentPage === 1}
@@ -349,7 +347,6 @@ ${poem.text}
               <TouchableOpacity
                 style={[
                   styles.pageButton,
-
                   currentPage === totalPages && styles.disabledButton,
                 ]}
                 disabled={currentPage === totalPages}
@@ -362,9 +359,7 @@ ${poem.text}
         }
         renderItem={({ item, index }) => {
           const saved = bookmarks.includes(item.id);
-
           const poet = getPoet(item.poetId);
-
           const poemNumber = (currentPage - 1) * poemsPerPage + index + 1;
 
           return (
@@ -376,7 +371,6 @@ ${poem.text}
 
               <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
-
                 <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
               </View>
 
@@ -455,6 +449,25 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     textAlign: "right",
     fontFamily: "Vazirmatn",
+  },
+
+  randomButton: {
+    backgroundColor: "#D7A93F",
+    borderRadius: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    marginTop: 12,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+
+  randomButtonText: {
+    color: "#FFF6D9",
+    fontSize: 16,
+    writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
   },
 
   tagsOuter: {
