@@ -1,0 +1,626 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+import {
+    FlatList,
+    I18nManager,
+    Platform,
+    SafeAreaView,
+    ScrollView,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { poems } from "../data/poems";
+import { poets } from "../data/poet";
+
+I18nManager.allowRTL(true);
+I18nManager.forceRTL(true);
+
+const STORAGE_KEY = "BOOKMARKS";
+
+export default function HomeScreen() {
+  const [search, setSearch] = useState("");
+  const [activeTag, setActiveTag] = useState("همه");
+  const [bookmarks, setBookmarks] = useState<string[]>([]);
+  const [selectedPoem, setSelectedPoem] = useState<any>(null);
+  const [selectedPoet, setSelectedPoet] = useState<any>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const poemsPerPage = 10;
+
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEY).then((saved) => {
+      if (saved) setBookmarks(JSON.parse(saved));
+    });
+  }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, activeTag]);
+
+  const getPoet = (poetId: string) => {
+    return poets.find((poet) => poet.id === poetId);
+  };
+
+  const toggleBookmark = async (id: string) => {
+    const updated = bookmarks.includes(id)
+      ? bookmarks.filter((item) => item !== id)
+      : [...bookmarks, id];
+
+    setBookmarks(updated);
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  };
+
+  const tags = useMemo(() => {
+    const all = poems.flatMap((poem) => poem.hashtags || []);
+    return ["همه", "ذخیره‌شده", ...new Set(all)];
+  }, []);
+
+  const filteredPoems = poems.filter((poem) => {
+    const poet = getPoet(poem.poetId);
+    const keyword = search.trim().toLowerCase();
+
+    const matchSearch =
+      poem.title.toLowerCase().includes(keyword) ||
+      poem.text.toLowerCase().includes(keyword) ||
+      poem.hashtags.join(" ").toLowerCase().includes(keyword) ||
+      poet?.name.toLowerCase().includes(keyword);
+
+    const matchTag =
+      activeTag === "همه" ||
+      poem.hashtags.includes(activeTag) ||
+      (activeTag === "ذخیره‌شده" && bookmarks.includes(poem.id));
+
+    return matchSearch && matchTag;
+  });
+
+  const totalPages = Math.ceil(filteredPoems.length / poemsPerPage);
+
+  const paginatedPoems = filteredPoems.slice(
+    (currentPage - 1) * poemsPerPage,
+    currentPage * poemsPerPage,
+  );
+
+  if (selectedPoet) {
+    const poetPoems = poems.filter((poem) => poem.poetId === selectedPoet.id);
+
+    return (
+      <SafeAreaView style={styles.screen}>
+        <StatusBar barStyle="light-content" />
+
+        <TouchableOpacity onPress={() => setSelectedPoet(null)}>
+          <Text style={styles.topLink}>بازگشت</Text>
+        </TouchableOpacity>
+
+        <ScrollView style={styles.reader} showsVerticalScrollIndicator={false}>
+          <Text style={styles.readerTitle}>{selectedPoet.name}</Text>
+          <Text style={styles.readerPoet}>
+            زادگاه: {selectedPoet.birthplace}
+          </Text>
+          <Text style={styles.readerPoet}>سبک: {selectedPoet.style}</Text>
+
+          <View style={styles.readerTagBox}>
+            {selectedPoet.hashtags.map((tag: string) => (
+              <Text key={tag} style={styles.readerTag}>
+                {tag}
+              </Text>
+            ))}
+          </View>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.bioTitle}>زندگی‌نامه شاعر</Text>
+          <Text style={styles.bioText}>{selectedPoet.bio}</Text>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.bioTitle}>اشعار این شاعر</Text>
+
+          {poetPoems.map((poem, index) => (
+            <TouchableOpacity
+              key={poem.id}
+              style={styles.poetPoemItem}
+              onPress={() => {
+                setSelectedPoet(null);
+                setSelectedPoem(poem);
+              }}
+            >
+              <Text style={styles.poetPoemText}>
+                شعر شماره {index + 1}: {poem.title}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
+  if (selectedPoem) {
+    const saved = bookmarks.includes(selectedPoem.id);
+    const poet = getPoet(selectedPoem.poetId);
+
+    return (
+      <SafeAreaView style={styles.screen}>
+        <StatusBar barStyle="light-content" />
+
+        <View style={styles.readerTop}>
+          <TouchableOpacity onPress={() => setSelectedPoem(null)}>
+            <Text style={styles.topLink}>بازگشت</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => toggleBookmark(selectedPoem.id)}>
+            <Text style={styles.topLink}>
+              {saved ? "★ ذخیره شد" : "☆ ذخیره"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} style={styles.reader}>
+          <Text style={styles.readerTitle}>{selectedPoem.title}</Text>
+
+          <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
+            <Text style={styles.readerPoet}>شاعر: {poet?.name}</Text>
+          </TouchableOpacity>
+
+          <View style={styles.readerTagBox}>
+            {selectedPoem.hashtags.map((tag: string) => (
+              <Text key={tag} style={styles.readerTag}>
+                {tag}
+              </Text>
+            ))}
+          </View>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.fullPoem}>{selectedPoem.text}</Text>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <StatusBar barStyle="light-content" />
+
+      <View style={styles.header}>
+        <Text style={styles.logo}>☘</Text>
+        <Text style={styles.appTitle}>کتاب شعر فارسی</Text>
+        <Text style={styles.appSubtitle}>
+          خواندن، جستجو و ذخیره شعرهای دلخواه
+        </Text>
+      </View>
+
+      <TextInput
+        style={styles.search}
+        placeholder="جستجو در عنوان، شاعر، متن یا هشتگ..."
+        placeholderTextColor="#78947f"
+        value={search}
+        onChangeText={setSearch}
+        textAlign="right"
+      />
+
+      <View style={styles.tagsOuter}>
+        <ScrollView
+          horizontal
+          style={{ width: "100%" }}
+          contentContainerStyle={styles.tagList}
+          showsHorizontalScrollIndicator={false}
+        >
+          {tags.map((tag) => (
+            <TouchableOpacity
+              key={tag}
+              style={[
+                styles.tagButton,
+                activeTag === tag && styles.activeTagButton,
+              ]}
+              onPress={() => setActiveTag(tag)}
+            >
+              <Text
+                style={[
+                  styles.tagText,
+                  activeTag === tag && styles.activeTagText,
+                ]}
+              >
+                {tag}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      <FlatList
+        data={paginatedPoems}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={<Text style={styles.empty}>شعری پیدا نشد.</Text>}
+        ListFooterComponent={
+          totalPages > 1 ? (
+            <View style={styles.pagination}>
+              <TouchableOpacity
+                style={[
+                  styles.pageButton,
+                  currentPage === 1 && styles.disabledButton,
+                ]}
+                disabled={currentPage === 1}
+                onPress={() => setCurrentPage(currentPage - 1)}
+              >
+                <Text style={styles.pageButtonText}>قبلی</Text>
+              </TouchableOpacity>
+
+              <Text style={styles.pageInfo}>
+                صفحه {currentPage} از {totalPages}
+              </Text>
+
+              <TouchableOpacity
+                style={[
+                  styles.pageButton,
+                  currentPage === totalPages && styles.disabledButton,
+                ]}
+                disabled={currentPage === totalPages}
+                onPress={() => setCurrentPage(currentPage + 1)}
+              >
+                <Text style={styles.pageButtonText}>بعدی</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null
+        }
+        renderItem={({ item, index }) => {
+          const saved = bookmarks.includes(item.id);
+          const poet = getPoet(item.poetId);
+          const poemNumber = (currentPage - 1) * poemsPerPage + index + 1;
+
+          return (
+            <TouchableOpacity
+              style={styles.card}
+              onPress={() => setSelectedPoem(item)}
+            >
+              <Text style={styles.poemNumber}>شعر شماره {poemNumber}</Text>
+
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
+              </View>
+
+              <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
+                <Text style={styles.poet}>شاعر: {poet?.name}</Text>
+              </TouchableOpacity>
+
+              <Text style={styles.preview} numberOfLines={3}>
+                {item.text}
+              </Text>
+
+              <View style={styles.cardTags}>
+                {item.hashtags.map((tag: string) => (
+                  <Text key={tag} style={styles.smallTag}>
+                    {tag}
+                  </Text>
+                ))}
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#0B2B1D",
+    paddingHorizontal: 18,
+    paddingTop: Platform.OS === "android" ? 35 : 10,
+  },
+
+  header: {
+    backgroundColor: "#174B34",
+    borderRadius: 30,
+    paddingVertical: 28,
+    paddingHorizontal: 22,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: "#D7BD73",
+  },
+
+  logo: {
+    fontSize: 34,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+
+  appTitle: {
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#FFF6D9",
+    textAlign: "center",
+    writingDirection: "rtl",
+  },
+
+  appSubtitle: {
+    fontSize: 14,
+    color: "#E8D9A8",
+    textAlign: "center",
+    marginTop: 8,
+    writingDirection: "rtl",
+  },
+
+  search: {
+    backgroundColor: "#FFF9E8",
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    fontSize: 16,
+    color: "#0B2B1D",
+    marginTop: 18,
+    writingDirection: "rtl",
+    textAlign: "right",
+  },
+
+  tagsOuter: {
+    width: "100%",
+    alignItems: "flex-end",
+    marginTop: 8,
+    marginBottom: 8,
+  },
+
+  tagList: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    paddingVertical: 8,
+    minWidth: "100%",
+  },
+
+  tagButton: {
+    backgroundColor: "#DDE8D9",
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 24,
+    marginLeft: 8,
+  },
+
+  activeTagButton: {
+    backgroundColor: "#D7A93F",
+  },
+
+  tagText: {
+    color: "#174B34",
+    fontSize: 14,
+    writingDirection: "rtl",
+  },
+
+  activeTagText: {
+    color: "#fff",
+    fontWeight: "700",
+  },
+
+  list: {
+    paddingTop: 4,
+    paddingBottom: 45,
+  },
+
+  card: {
+    backgroundColor: "#FFFDF4",
+    borderRadius: 26,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#E1CB87",
+  },
+
+  poemNumber: {
+    color: "#B08A33",
+    fontSize: 13,
+    textAlign: "right",
+    writingDirection: "rtl",
+    marginBottom: 8,
+    fontWeight: "700",
+  },
+
+  cardHeader: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  cardTitle: {
+    fontSize: 23,
+    fontWeight: "800",
+    color: "#123524",
+    textAlign: "right",
+    writingDirection: "rtl",
+    flex: 1,
+  },
+
+  star: {
+    fontSize: 27,
+    color: "#D7A93F",
+    marginRight: 12,
+  },
+
+  poet: {
+    color: "#7D6C42",
+    textAlign: "right",
+    writingDirection: "rtl",
+    marginTop: 7,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  preview: {
+    color: "#292929",
+    textAlign: "right",
+    writingDirection: "rtl",
+    fontSize: 17,
+    lineHeight: 31,
+    marginTop: 14,
+  },
+
+  cardTags: {
+    flexDirection: "row-reverse",
+    flexWrap: "wrap",
+    marginTop: 14,
+  },
+
+  smallTag: {
+    backgroundColor: "#E6EEDC",
+    color: "#235C3F",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    marginLeft: 6,
+    marginTop: 6,
+    fontSize: 12,
+    writingDirection: "rtl",
+  },
+
+  empty: {
+    color: "#FFF6D9",
+    textAlign: "center",
+    marginTop: 40,
+    fontSize: 16,
+    writingDirection: "rtl",
+  },
+
+  pagination: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+    marginBottom: 30,
+  },
+
+  pageButton: {
+    backgroundColor: "#D7A93F",
+    paddingVertical: 10,
+    paddingHorizontal: 22,
+    borderRadius: 20,
+  },
+
+  disabledButton: {
+    opacity: 0.4,
+  },
+
+  pageButtonText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "700",
+    writingDirection: "rtl",
+  },
+
+  pageInfo: {
+    color: "#FFF6D9",
+    fontSize: 15,
+    fontWeight: "700",
+    writingDirection: "rtl",
+  },
+
+  readerTop: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    marginTop: 18,
+    marginBottom: 14,
+  },
+
+  topLink: {
+    color: "#FFF6D9",
+    fontSize: 16,
+    fontWeight: "700",
+    writingDirection: "rtl",
+    marginVertical: 12,
+  },
+
+  reader: {
+    backgroundColor: "#FFFDF4",
+    borderRadius: 30,
+    padding: 24,
+    marginBottom: 24,
+  },
+
+  readerTitle: {
+    fontSize: 32,
+    fontWeight: "900",
+    color: "#123524",
+    textAlign: "center",
+    writingDirection: "rtl",
+  },
+
+  readerPoet: {
+    color: "#7D6C42",
+    textAlign: "center",
+    marginTop: 8,
+    fontSize: 15,
+    writingDirection: "rtl",
+    fontWeight: "700",
+  },
+
+  readerTagBox: {
+    flexDirection: "row-reverse",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    marginTop: 16,
+  },
+
+  readerTag: {
+    backgroundColor: "#E6EEDC",
+    color: "#235C3F",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    margin: 4,
+    fontSize: 13,
+    writingDirection: "rtl",
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: "#E1CB87",
+    marginVertical: 22,
+  },
+
+  fullPoem: {
+    color: "#222",
+    textAlign: "right",
+    writingDirection: "rtl",
+    fontSize: 18,
+    lineHeight: 40,
+    paddingBottom: 60,
+  },
+
+  bioTitle: {
+    color: "#123524",
+    textAlign: "right",
+    fontSize: 22,
+    fontWeight: "900",
+    writingDirection: "rtl",
+    marginBottom: 12,
+  },
+
+  bioText: {
+    color: "#222",
+    textAlign: "right",
+    writingDirection: "rtl",
+    fontSize: 18,
+    lineHeight: 36,
+  },
+
+  poetPoemItem: {
+    backgroundColor: "#E6EEDC",
+    padding: 14,
+    borderRadius: 18,
+    marginBottom: 10,
+  },
+
+  poetPoemText: {
+    color: "#123524",
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "right",
+    writingDirection: "rtl",
+  },
+});
