@@ -14,6 +14,7 @@ import {
     View,
 } from "react-native";
 
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { poems } from "../data/poems";
 import { poets } from "../data/poet";
@@ -30,6 +31,7 @@ export default function HomeScreen() {
   const [selectedPoem, setSelectedPoem] = useState<any>(null);
   const [selectedPoet, setSelectedPoet] = useState<any>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [poemFontSize, setPoemFontSize] = useState(18);
 
   const poemsPerPage = 10;
 
@@ -54,6 +56,14 @@ export default function HomeScreen() {
 
     setBookmarks(updated);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+  };
+
+  const increaseFontSize = () => {
+    if (poemFontSize < 28) setPoemFontSize(poemFontSize + 2);
+  };
+
+  const decreaseFontSize = () => {
+    if (poemFontSize > 14) setPoemFontSize(poemFontSize - 2);
   };
 
   const tags = useMemo(() => {
@@ -153,11 +163,35 @@ export default function HomeScreen() {
             <Text style={styles.topLink}>بازگشت</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => toggleBookmark(selectedPoem.id)}>
-            <Text style={styles.topLink}>
-              {saved ? "★ ذخیره شد" : "☆ ذخیره"}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.readerActions}>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={decreaseFontSize}
+            >
+              <MaterialCommunityIcons
+                name="magnify-minus-outline"
+                size={22}
+                color="#FFF6D9"
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={increaseFontSize}
+            >
+              <MaterialCommunityIcons
+                name="magnify-plus-outline"
+                size={22}
+                color="#FFF6D9"
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => toggleBookmark(selectedPoem.id)}>
+              <Text style={styles.topLink}>
+                {saved ? "★ ذخیره شد" : "☆ ذخیره"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} style={styles.reader}>
@@ -177,7 +211,17 @@ export default function HomeScreen() {
 
           <View style={styles.divider} />
 
-          <Text style={styles.fullPoem}>{selectedPoem.text}</Text>
+          <Text
+            style={[
+              styles.fullPoem,
+              {
+                fontSize: poemFontSize,
+                lineHeight: poemFontSize * 2.1,
+              },
+            ]}
+          >
+            {selectedPoem.text}
+          </Text>
         </ScrollView>
       </SafeAreaView>
     );
@@ -336,10 +380,10 @@ const styles = StyleSheet.create({
 
   appTitle: {
     fontSize: 32,
-    fontWeight: "800",
     color: "#FFF6D9",
     textAlign: "center",
     writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
   },
 
   appSubtitle: {
@@ -348,6 +392,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 8,
     writingDirection: "rtl",
+    fontFamily: "Vazirmatn",
   },
 
   search: {
@@ -360,6 +405,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     writingDirection: "rtl",
     textAlign: "right",
+    fontFamily: "Vazirmatn",
   },
 
   tagsOuter: {
@@ -392,11 +438,12 @@ const styles = StyleSheet.create({
     color: "#174B34",
     fontSize: 14,
     writingDirection: "rtl",
+    fontFamily: "Vazirmatn",
   },
 
   activeTagText: {
     color: "#fff",
-    fontWeight: "700",
+    fontFamily: "VazirmatnBold",
   },
 
   list: {
@@ -419,7 +466,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
     writingDirection: "rtl",
     marginBottom: 8,
-    fontWeight: "700",
+    fontFamily: "VazirmatnBold",
   },
 
   cardHeader: {
@@ -430,11 +477,11 @@ const styles = StyleSheet.create({
 
   cardTitle: {
     fontSize: 23,
-    fontWeight: "800",
     color: "#123524",
     textAlign: "right",
     writingDirection: "rtl",
     flex: 1,
+    fontFamily: "VazirmatnBold",
   },
 
   star: {
@@ -449,7 +496,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     marginTop: 7,
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "VazirmatnBold",
   },
 
   preview: {
@@ -459,6 +506,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 31,
     marginTop: 14,
+    fontFamily: "Vazirmatn",
   },
 
   cardTags: {
@@ -477,6 +525,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 12,
     writingDirection: "rtl",
+    fontFamily: "Vazirmatn",
   },
 
   empty: {
@@ -485,6 +534,7 @@ const styles = StyleSheet.create({
     marginTop: 40,
     fontSize: 16,
     writingDirection: "rtl",
+    fontFamily: "Vazirmatn",
   },
 
   pagination: {
@@ -509,30 +559,46 @@ const styles = StyleSheet.create({
   pageButtonText: {
     color: "#fff",
     fontSize: 15,
-    fontWeight: "700",
     writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
   },
 
   pageInfo: {
     color: "#FFF6D9",
     fontSize: 15,
-    fontWeight: "700",
     writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
   },
 
   readerTop: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 18,
     marginBottom: 14,
+  },
+
+  readerActions: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  iconButton: {
+    backgroundColor: "#174B34",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   topLink: {
     color: "#FFF6D9",
     fontSize: 16,
-    fontWeight: "700",
     writingDirection: "rtl",
     marginVertical: 12,
+    fontFamily: "VazirmatnBold",
   },
 
   reader: {
@@ -544,10 +610,10 @@ const styles = StyleSheet.create({
 
   readerTitle: {
     fontSize: 32,
-    fontWeight: "900",
     color: "#123524",
     textAlign: "center",
     writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
   },
 
   readerPoet: {
@@ -556,7 +622,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 15,
     writingDirection: "rtl",
-    fontWeight: "700",
+    fontFamily: "VazirmatnBold",
   },
 
   readerTagBox: {
@@ -575,6 +641,7 @@ const styles = StyleSheet.create({
     margin: 4,
     fontSize: 13,
     writingDirection: "rtl",
+    fontFamily: "Vazirmatn",
   },
 
   divider: {
@@ -587,18 +654,17 @@ const styles = StyleSheet.create({
     color: "#222",
     textAlign: "right",
     writingDirection: "rtl",
-    fontSize: 18,
-    lineHeight: 40,
     paddingBottom: 60,
+    fontFamily: "Vazirmatn",
   },
 
   bioTitle: {
     color: "#123524",
     textAlign: "right",
     fontSize: 22,
-    fontWeight: "900",
     writingDirection: "rtl",
     marginBottom: 12,
+    fontFamily: "VazirmatnBold",
   },
 
   bioText: {
@@ -607,6 +673,7 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     fontSize: 18,
     lineHeight: 36,
+    fontFamily: "Vazirmatn",
   },
 
   poetPoemItem: {
@@ -619,8 +686,8 @@ const styles = StyleSheet.create({
   poetPoemText: {
     color: "#123524",
     fontSize: 16,
-    fontWeight: "700",
     textAlign: "right",
     writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
   },
 });
