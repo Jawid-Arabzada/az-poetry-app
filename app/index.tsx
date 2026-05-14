@@ -32,6 +32,7 @@ export default function HomeScreen() {
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [selectedPoem, setSelectedPoem] = useState<any>(null);
   const [selectedPoet, setSelectedPoet] = useState<any>(null);
+  const [showBookmarksPage, setShowBookmarksPage] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [poemFontSize, setPoemFontSize] = useState(18);
 
@@ -84,14 +85,14 @@ ${poem.text}
 
   const openRandomPoem = () => {
     if (poems.length === 0) return;
-
     const randomIndex = Math.floor(Math.random() * poems.length);
+    setShowBookmarksPage(false);
     setSelectedPoem(poems[randomIndex]);
   };
 
   const tags = useMemo(() => {
     const all = poems.flatMap((poem) => poem.hashtags || []);
-    return ["همه", "ذخیره‌شده", ...new Set(all)];
+    return ["همه", ...new Set(all)];
   }, []);
 
   const filteredPoems = poems.filter((poem) => {
@@ -104,13 +105,12 @@ ${poem.text}
       poem.hashtags.join(" ").toLowerCase().includes(keyword) ||
       poet?.name.toLowerCase().includes(keyword);
 
-    const matchTag =
-      activeTag === "همه" ||
-      poem.hashtags.includes(activeTag) ||
-      (activeTag === "ذخیره‌شده" && bookmarks.includes(poem.id));
+    const matchTag = activeTag === "همه" || poem.hashtags.includes(activeTag);
 
     return matchSearch && matchTag;
   });
+
+  const bookmarkedPoems = poems.filter((poem) => bookmarks.includes(poem.id));
 
   const totalPages = Math.ceil(filteredPoems.length / poemsPerPage);
 
@@ -118,6 +118,42 @@ ${poem.text}
     (currentPage - 1) * poemsPerPage,
     currentPage * poemsPerPage,
   );
+
+  const renderPoemCard = (item: any, index: number) => {
+    const saved = bookmarks.includes(item.id);
+    const poet = getPoet(item.poetId);
+    const poemNumber = poems.findIndex((poem) => poem.id === item.id) + 1;
+
+    return (
+      <TouchableOpacity
+        style={styles.card}
+        onPress={() => setSelectedPoem(item)}
+      >
+        <Text style={styles.poemNumber}>شعر شماره {poemNumber}</Text>
+
+        <View style={styles.cardHeader}>
+          <Text style={styles.cardTitle}>{item.title}</Text>
+          <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
+        </View>
+
+        <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
+          <Text style={styles.poet}>شاعر: {poet?.name}</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.preview} numberOfLines={3}>
+          {item.text}
+        </Text>
+
+        <View style={styles.cardTags}>
+          {item.hashtags.map((tag: string) => (
+            <Text key={tag} style={styles.smallTag}>
+              {tag}
+            </Text>
+          ))}
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   if (selectedPoet) {
     const poetPoems = poems.filter((poem) => poem.poetId === selectedPoet.id);
@@ -261,6 +297,40 @@ ${poem.text}
     );
   }
 
+  if (showBookmarksPage) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <StatusBar barStyle="light-content" />
+
+        <View style={styles.readerTop}>
+          <TouchableOpacity onPress={() => setShowBookmarksPage(false)}>
+            <Text style={styles.topLink}>بازگشت</Text>
+          </TouchableOpacity>
+
+          <Text style={styles.pageHeading}>اشعار ذخیره‌شده</Text>
+        </View>
+
+        <FlatList
+          data={bookmarkedPoems}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            <View style={styles.emptyBox}>
+              <MaterialCommunityIcons
+                name="bookmark-outline"
+                size={48}
+                color="#D7BD73"
+              />
+              <Text style={styles.empty}>هنوز شعری ذخیره نشده است.</Text>
+            </View>
+          }
+          renderItem={({ item, index }) => renderPoemCard(item, index)}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar barStyle="light-content" />
@@ -282,14 +352,30 @@ ${poem.text}
         textAlign="right"
       />
 
-      <TouchableOpacity style={styles.randomButton} onPress={openRandomPoem}>
-        <MaterialCommunityIcons
-          name="shuffle-variant"
-          size={22}
-          color="#FFF6D9"
-        />
-        <Text style={styles.randomButtonText}>شعر تصادفی</Text>
-      </TouchableOpacity>
+      <View style={styles.homeActions}>
+        <TouchableOpacity style={styles.randomButton} onPress={openRandomPoem}>
+          <MaterialCommunityIcons
+            name="shuffle-variant"
+            size={22}
+            color="#FFF6D9"
+          />
+          <Text style={styles.randomButtonText}>شعر تصادفی</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.bookmarkPageButton}
+          onPress={() => setShowBookmarksPage(true)}
+        >
+          <MaterialCommunityIcons
+            name="bookmark-multiple-outline"
+            size={22}
+            color="#174B34"
+          />
+          <Text style={styles.bookmarkPageButtonText}>
+            ذخیره‌شده‌ها ({bookmarks.length})
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       <View style={styles.tagsOuter}>
         <ScrollView
@@ -357,41 +443,7 @@ ${poem.text}
             </View>
           ) : null
         }
-        renderItem={({ item, index }) => {
-          const saved = bookmarks.includes(item.id);
-          const poet = getPoet(item.poetId);
-          const poemNumber = (currentPage - 1) * poemsPerPage + index + 1;
-
-          return (
-            <TouchableOpacity
-              style={styles.card}
-              onPress={() => setSelectedPoem(item)}
-            >
-              <Text style={styles.poemNumber}>شعر شماره {poemNumber}</Text>
-
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle}>{item.title}</Text>
-                <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
-              </View>
-
-              <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
-                <Text style={styles.poet}>شاعر: {poet?.name}</Text>
-              </TouchableOpacity>
-
-              <Text style={styles.preview} numberOfLines={3}>
-                {item.text}
-              </Text>
-
-              <View style={styles.cardTags}>
-                {item.hashtags.map((tag: string) => (
-                  <Text key={tag} style={styles.smallTag}>
-                    {tag}
-                  </Text>
-                ))}
-              </View>
-            </TouchableOpacity>
-          );
-        }}
+        renderItem={({ item, index }) => renderPoemCard(item, index)}
       />
     </SafeAreaView>
   );
@@ -451,12 +503,17 @@ const styles = StyleSheet.create({
     fontFamily: "Vazirmatn",
   },
 
+  homeActions: {
+    flexDirection: "row-reverse",
+    gap: 10,
+    marginTop: 12,
+  },
+
   randomButton: {
+    flex: 1,
     backgroundColor: "#D7A93F",
     borderRadius: 20,
     paddingVertical: 12,
-    paddingHorizontal: 18,
-    marginTop: 12,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
@@ -465,7 +522,25 @@ const styles = StyleSheet.create({
 
   randomButtonText: {
     color: "#FFF6D9",
-    fontSize: 16,
+    fontSize: 15,
+    writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
+  },
+
+  bookmarkPageButton: {
+    flex: 1,
+    backgroundColor: "#FFF9E8",
+    borderRadius: 20,
+    paddingVertical: 12,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+
+  bookmarkPageButtonText: {
+    color: "#174B34",
+    fontSize: 15,
     writingDirection: "rtl",
     fontFamily: "VazirmatnBold",
   },
@@ -590,10 +665,16 @@ const styles = StyleSheet.create({
     fontFamily: "Vazirmatn",
   },
 
+  emptyBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 80,
+  },
+
   empty: {
     color: "#FFF6D9",
     textAlign: "center",
-    marginTop: 40,
+    marginTop: 16,
     fontSize: 16,
     writingDirection: "rtl",
     fontFamily: "Vazirmatn",
@@ -628,6 +709,13 @@ const styles = StyleSheet.create({
   pageInfo: {
     color: "#FFF6D9",
     fontSize: 15,
+    writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
+  },
+
+  pageHeading: {
+    color: "#FFF6D9",
+    fontSize: 20,
     writingDirection: "rtl",
     fontFamily: "VazirmatnBold",
   },
