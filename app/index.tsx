@@ -690,14 +690,14 @@ const styles = StyleSheet.create({
   },
 
   cardTitle: {
-    fontSize: 24,
+    fontSize: 30,
+    lineHeight: 48,
     color: "#123524",
     textAlign: "right",
     writingDirection: "rtl",
-    fontFamily: "VazirmatnBold",
+    fontFamily: "IranNastaliq",
     marginTop: 4,
   },
-
   star: {
     fontSize: 28,
     color: "#D7A93F",
@@ -843,11 +843,12 @@ const styles = StyleSheet.create({
   },
 
   readerTitle: {
-    fontSize: 32,
+    fontSize: 40,
+    lineHeight: 64,
     color: "#123524",
     textAlign: "center",
     writingDirection: "rtl",
-    fontFamily: "VazirmatnBold",
+    fontFamily: "IranNastaliq",
   },
 
   readerPoet: {

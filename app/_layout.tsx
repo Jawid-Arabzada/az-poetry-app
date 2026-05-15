@@ -11,6 +11,7 @@ export default function Layout() {
   const [fontsLoaded] = useFonts({
     Vazirmatn: require("../assets/fonts/Vazirmatn-Regular.ttf"),
     VazirmatnBold: require("../assets/fonts/Vazirmatn-Bold.ttf"),
+    IranNastaliq: require("../assets/fonts/IranNastaliq.ttf"),
   });
 
   useEffect(() => {
