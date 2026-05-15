@@ -85,7 +85,9 @@ ${poem.text}
 
   const openRandomPoem = () => {
     if (poems.length === 0) return;
+
     const randomIndex = Math.floor(Math.random() * poems.length);
+
     setShowBookmarksPage(false);
     setSelectedPoem(poems[randomIndex]);
   };
@@ -129,27 +131,33 @@ ${poem.text}
         style={styles.card}
         onPress={() => setSelectedPoem(item)}
       >
-        <Text style={styles.poemNumber}>شعر شماره {poemNumber}</Text>
+        <View style={styles.cardAccent} />
 
-        <View style={styles.cardHeader}>
+        <View style={styles.cardContent}>
+          <View style={styles.cardMetaRow}>
+            <Text style={styles.poemNumberBadge}>شعر شماره {poemNumber}</Text>
+            <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
+          </View>
+
           <Text style={styles.cardTitle}>{item.title}</Text>
-          <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
-        </View>
 
-        <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
-          <Text style={styles.poet}>شاعر: {poet?.name}</Text>
-        </TouchableOpacity>
+          <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
+            <Text style={styles.poet}>شاعر: {poet?.name}</Text>
+          </TouchableOpacity>
 
-        <Text style={styles.preview} numberOfLines={3}>
-          {item.text}
-        </Text>
-
-        <View style={styles.cardTags}>
-          {item.hashtags.map((tag: string) => (
-            <Text key={tag} style={styles.smallTag}>
-              {tag}
+          <View style={styles.previewBox}>
+            <Text style={styles.preview} numberOfLines={3}>
+              {item.text}
             </Text>
-          ))}
+          </View>
+
+          <View style={styles.cardTags}>
+            {item.hashtags.map((tag: string) => (
+              <Text key={tag} style={styles.smallTag}>
+                {tag}
+              </Text>
+            ))}
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -590,59 +598,81 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: "#FFFDF4",
-    borderRadius: 26,
-    padding: 20,
-    marginBottom: 16,
+    borderRadius: 28,
+    marginBottom: 18,
     borderWidth: 1,
     borderColor: "#E1CB87",
+    overflow: "hidden",
+    flexDirection: "row-reverse",
   },
 
-  poemNumber: {
-    color: "#B08A33",
-    fontSize: 13,
-    textAlign: "right",
-    writingDirection: "rtl",
-    marginBottom: 8,
-    fontFamily: "VazirmatnBold",
+  cardAccent: {
+    width: 7,
+    backgroundColor: "#D7A93F",
   },
 
-  cardHeader: {
+  cardContent: {
+    flex: 1,
+    padding: 20,
+  },
+
+  cardMetaRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
+    marginBottom: 8,
   },
 
-  cardTitle: {
-    fontSize: 23,
-    color: "#123524",
+  poemNumberBadge: {
+    backgroundColor: "#F1E6C5",
+    color: "#8A6A22",
+    fontSize: 12,
     textAlign: "right",
     writingDirection: "rtl",
-    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 18,
     fontFamily: "VazirmatnBold",
   },
 
+  cardTitle: {
+    fontSize: 24,
+    color: "#123524",
+    textAlign: "right",
+    writingDirection: "rtl",
+    fontFamily: "VazirmatnBold",
+    marginTop: 4,
+  },
+
   star: {
-    fontSize: 27,
+    fontSize: 28,
     color: "#D7A93F",
-    marginRight: 12,
   },
 
   poet: {
     color: "#7D6C42",
     textAlign: "right",
     writingDirection: "rtl",
-    marginTop: 7,
+    marginTop: 8,
     fontSize: 14,
     fontFamily: "VazirmatnBold",
+  },
+
+  previewBox: {
+    backgroundColor: "#FAF5E6",
+    borderRadius: 18,
+    padding: 14,
+    marginTop: 14,
+    borderRightWidth: 3,
+    borderRightColor: "#D7A93F",
   },
 
   preview: {
     color: "#292929",
     textAlign: "right",
     writingDirection: "rtl",
-    fontSize: 17,
-    lineHeight: 31,
-    marginTop: 14,
+    fontSize: 16,
+    lineHeight: 30,
     fontFamily: "Vazirmatn",
   },
 
@@ -655,9 +685,9 @@ const styles = StyleSheet.create({
   smallTag: {
     backgroundColor: "#E6EEDC",
     color: "#235C3F",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 15,
     marginLeft: 6,
     marginTop: 6,
     fontSize: 12,
