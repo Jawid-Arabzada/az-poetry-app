@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import {
+  Animated,
   FlatList,
   I18nManager,
   Platform,
@@ -36,6 +37,8 @@ export default function HomeScreen() {
   const [currentPage, setCurrentPage] = useState(1);
   const [poemFontSize, setPoemFontSize] = useState(18);
 
+  const fadeAnim = useState(new Animated.Value(0))[0];
+
   const poemsPerPage = 10;
 
   useEffect(() => {
@@ -48,6 +51,14 @@ export default function HomeScreen() {
     setCurrentPage(1);
   }, [search, activeTag]);
 
+  useEffect(() => {
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
+  }, []);
+
   const getPoet = (poetId: string) => {
     return poets.find((poet) => poet.id === poetId);
   };
@@ -58,15 +69,20 @@ export default function HomeScreen() {
       : [...bookmarks, id];
 
     setBookmarks(updated);
+
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   };
 
   const increaseFontSize = () => {
-    if (poemFontSize < 28) setPoemFontSize(poemFontSize + 2);
+    if (poemFontSize < 28) {
+      setPoemFontSize(poemFontSize + 2);
+    }
   };
 
   const decreaseFontSize = () => {
-    if (poemFontSize > 14) setPoemFontSize(poemFontSize - 2);
+    if (poemFontSize > 14) {
+      setPoemFontSize(poemFontSize - 2);
+    }
   };
 
   const sharePoem = async (poem: any) => {
@@ -94,11 +110,13 @@ ${poem.text}
 
   const tags = useMemo(() => {
     const all = poems.flatMap((poem) => poem.hashtags || []);
+
     return ["همه", ...new Set(all)];
   }, []);
 
   const filteredPoems = poems.filter((poem) => {
     const poet = getPoet(poem.poetId);
+
     const keyword = search.trim().toLowerCase();
 
     const matchSearch =
@@ -123,43 +141,64 @@ ${poem.text}
 
   const renderPoemCard = (item: any, index: number) => {
     const saved = bookmarks.includes(item.id);
+
     const poet = getPoet(item.poetId);
+
     const poemNumber = poems.findIndex((poem) => poem.id === item.id) + 1;
 
     return (
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() => setSelectedPoem(item)}
+      <Animated.View
+        style={[
+          {
+            opacity: fadeAnim,
+
+            transform: [
+              {
+                translateY: fadeAnim.interpolate({
+                  inputRange: [0, 1],
+
+                  outputRange: [20, 0],
+                }),
+              },
+            ],
+          },
+        ]}
       >
-        <View style={styles.cardAccent} />
+        <TouchableOpacity
+          style={styles.card}
+          onPress={() => setSelectedPoem(item)}
+        >
+          <View style={styles.cardAccent} />
 
-        <View style={styles.cardContent}>
-          <View style={styles.cardMetaRow}>
-            <Text style={styles.poemNumberBadge}>شعر شماره {poemNumber}</Text>
-            <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
-          </View>
+          <View style={styles.cardContent}>
+            <View style={styles.cardMetaRow}>
+              <Text style={styles.poemNumberBadge}>شعر شماره {poemNumber}</Text>
 
-          <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
+            </View>
 
-          <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
-            <Text style={styles.poet}>شاعر: {poet?.name}</Text>
-          </TouchableOpacity>
+            <Text style={styles.cardTitle}>{item.title}</Text>
 
-          <View style={styles.previewBox}>
-            <Text style={styles.preview} numberOfLines={3}>
-              {item.text}
-            </Text>
-          </View>
+            <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
+              <Text style={styles.poet}>شاعر: {poet?.name}</Text>
+            </TouchableOpacity>
 
-          <View style={styles.cardTags}>
-            {item.hashtags.map((tag: string) => (
-              <Text key={tag} style={styles.smallTag}>
-                {tag}
+            <View style={styles.previewBox}>
+              <Text style={styles.preview} numberOfLines={3}>
+                {item.text}
               </Text>
-            ))}
+            </View>
+
+            <View style={styles.cardTags}>
+              {item.hashtags.map((tag: string) => (
+                <Text key={tag} style={styles.smallTag}>
+                  {tag}
+                </Text>
+              ))}
+            </View>
           </View>
-        </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+      </Animated.View>
     );
   };
 
@@ -176,9 +215,11 @@ ${poem.text}
 
         <ScrollView style={styles.reader} showsVerticalScrollIndicator={false}>
           <Text style={styles.readerTitle}>{selectedPoet.name}</Text>
+
           <Text style={styles.readerPoet}>
             زادگاه: {selectedPoet.birthplace}
           </Text>
+
           <Text style={styles.readerPoet}>سبک: {selectedPoet.style}</Text>
 
           <View style={styles.readerTagBox}>
@@ -192,6 +233,7 @@ ${poem.text}
           <View style={styles.divider} />
 
           <Text style={styles.bioTitle}>زندگی‌نامه شاعر</Text>
+
           <Text style={styles.bioText}>{selectedPoet.bio}</Text>
 
           <View style={styles.divider} />
@@ -204,6 +246,7 @@ ${poem.text}
               style={styles.poetPoemItem}
               onPress={() => {
                 setSelectedPoet(null);
+
                 setSelectedPoem(poem);
               }}
             >
@@ -219,6 +262,7 @@ ${poem.text}
 
   if (selectedPoem) {
     const saved = bookmarks.includes(selectedPoem.id);
+
     const poet = getPoet(selectedPoem.poetId);
 
     return (
@@ -294,6 +338,7 @@ ${poem.text}
               styles.fullPoem,
               {
                 fontSize: poemFontSize,
+
                 lineHeight: poemFontSize * 2.1,
               },
             ]}
@@ -330,6 +375,7 @@ ${poem.text}
                 size={48}
                 color="#D7BD73"
               />
+
               <Text style={styles.empty}>هنوز شعری ذخیره نشده است.</Text>
             </View>
           }
@@ -345,7 +391,9 @@ ${poem.text}
 
       <View style={styles.header}>
         <Text style={styles.logo}>☘</Text>
+
         <Text style={styles.appTitle}>کتاب شعر فارسی</Text>
+
         <Text style={styles.appSubtitle}>
           خواندن، جستجو و ذخیره شعرهای دلخواه
         </Text>
@@ -367,6 +415,7 @@ ${poem.text}
             size={22}
             color="#FFF6D9"
           />
+
           <Text style={styles.randomButtonText}>شعر تصادفی</Text>
         </TouchableOpacity>
 
@@ -379,6 +428,7 @@ ${poem.text}
             size={22}
             color="#174B34"
           />
+
           <Text style={styles.bookmarkPageButtonText}>
             ذخیره‌شده‌ها ({bookmarks.length})
           </Text>
@@ -397,6 +447,7 @@ ${poem.text}
               key={tag}
               style={[
                 styles.tagButton,
+
                 activeTag === tag && styles.activeTagButton,
               ]}
               onPress={() => setActiveTag(tag)}
@@ -404,6 +455,7 @@ ${poem.text}
               <Text
                 style={[
                   styles.tagText,
+
                   activeTag === tag && styles.activeTagText,
                 ]}
               >
@@ -426,6 +478,7 @@ ${poem.text}
               <TouchableOpacity
                 style={[
                   styles.pageButton,
+
                   currentPage === 1 && styles.disabledButton,
                 ]}
                 disabled={currentPage === 1}
@@ -441,6 +494,7 @@ ${poem.text}
               <TouchableOpacity
                 style={[
                   styles.pageButton,
+
                   currentPage === totalPages && styles.disabledButton,
                 ]}
                 disabled={currentPage === totalPages}
