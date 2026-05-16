@@ -1,18 +1,19 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 import {
-    FlatList,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  FlatList,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useFocusEffect } from "@react-navigation/native";
 
 import { poems } from "../data/poems";
 import { poets } from "../data/poet";
@@ -27,11 +28,19 @@ export default function BookmarksScreen() {
     loadBookmarks();
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      loadBookmarks();
+    }, []),
+  );
+
   const loadBookmarks = async () => {
     const saved = await AsyncStorage.getItem(STORAGE_KEY);
 
     if (saved) {
       setBookmarks(JSON.parse(saved));
+    } else {
+      setBookmarks([]);
     }
   };
 
@@ -61,24 +70,27 @@ export default function BookmarksScreen() {
         </TouchableOpacity>
 
         <ScrollView style={styles.reader} showsVerticalScrollIndicator={false}>
-          <Text style={styles.title}>{selectedPoem.title}</Text>
+          <View style={styles.readerTitleBox}>
+            <Text style={styles.title}>{selectedPoem.title}</Text>
+          </View>
 
           <Text style={styles.poet}>شاعر: {poet?.name}</Text>
 
           <View style={styles.divider} />
 
           <Text style={styles.poemText}>{selectedPoem.text}</Text>
-
-          <TouchableOpacity
-            style={styles.removeButton}
-            onPress={() => {
-              toggleBookmark(selectedPoem.id);
-              setSelectedPoem(null);
-            }}
-          >
-            <Text style={styles.removeButtonText}>حذف از ذخیره‌شده‌ها</Text>
-          </TouchableOpacity>
         </ScrollView>
+
+        <TouchableOpacity
+          style={styles.fixedRemoveButton}
+          onPress={() => {
+            toggleBookmark(selectedPoem.id);
+
+            setSelectedPoem(null);
+          }}
+        >
+          <Text style={styles.removeButtonText}>حذف از ذخیره‌شده‌ها</Text>
+        </TouchableOpacity>
       </SafeAreaView>
     );
   }
@@ -87,7 +99,9 @@ export default function BookmarksScreen() {
     <SafeAreaView style={styles.screen}>
       <StatusBar barStyle="light-content" />
 
-      <Text style={styles.heading}>اشعار ذخیره‌شده</Text>
+      <View style={styles.headingBox}>
+        <Text style={styles.heading}>اشعار ذخیره‌شده</Text>
+      </View>
 
       <FlatList
         data={bookmarkedPoems}
@@ -109,7 +123,9 @@ export default function BookmarksScreen() {
             >
               <Text style={styles.number}>شعر شماره {index + 1}</Text>
 
-              <Text style={styles.cardTitle}>{item.title}</Text>
+              <View style={styles.cardTitleBox}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+              </View>
 
               <Text style={styles.cardPoet}>شاعر: {poet?.name}</Text>
 
@@ -132,13 +148,20 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === "android" ? 35 : 10,
   },
 
+  headingBox: {
+    minHeight: 86,
+    justifyContent: "center",
+    paddingTop: 18,
+    overflow: "visible",
+  },
+
   heading: {
     color: "#FFF6D9",
     fontSize: 30,
+    lineHeight: 72,
     textAlign: "center",
-    marginTop: 16,
-    marginBottom: 20,
     fontFamily: "IranNastaliq",
+    overflow: "visible",
   },
 
   list: {
@@ -152,6 +175,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderWidth: 1,
     borderColor: "#D7A93F",
+    overflow: "visible",
   },
 
   number: {
@@ -161,13 +185,21 @@ const styles = StyleSheet.create({
     fontFamily: "VazirmatnBold",
   },
 
+  cardTitleBox: {
+    minHeight: 82,
+    justifyContent: "center",
+    paddingTop: 20,
+    paddingBottom: 8,
+    overflow: "visible",
+  },
+
   cardTitle: {
     fontSize: 28,
-    lineHeight: 46,
+    lineHeight: 72,
     color: "#123524",
     textAlign: "right",
-    marginTop: 6,
     fontFamily: "IranNastaliq",
+    overflow: "visible",
   },
 
   cardPoet: {
@@ -209,15 +241,25 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFDF4",
     borderRadius: 30,
     padding: 24,
-    marginBottom: 24,
+    marginBottom: 20,
+    overflow: "visible",
+  },
+
+  readerTitleBox: {
+    minHeight: 100,
+    justifyContent: "center",
+    paddingTop: 24,
+    paddingBottom: 10,
+    overflow: "visible",
   },
 
   title: {
     fontSize: 40,
-    lineHeight: 64,
+    lineHeight: 84,
     color: "#123524",
     textAlign: "center",
     fontFamily: "IranNastaliq",
+    overflow: "visible",
   },
 
   poet: {
@@ -238,15 +280,16 @@ const styles = StyleSheet.create({
     textAlign: "right",
     fontSize: 18,
     lineHeight: 38,
-    paddingBottom: 30,
+    paddingBottom: 20,
     fontFamily: "Vazirmatn",
   },
 
-  removeButton: {
+  fixedRemoveButton: {
     backgroundColor: "#B84040",
     paddingVertical: 14,
     borderRadius: 20,
     alignItems: "center",
+    marginBottom: 90,
   },
 
   removeButtonText: {

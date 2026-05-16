@@ -1,19 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import {
-    Animated,
-    FlatList,
-    I18nManager,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    Share,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Animated,
+  FlatList,
+  I18nManager,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -582,7 +582,8 @@ const styles = StyleSheet.create({
 
   cardTitle: {
     fontSize: 30,
-    lineHeight: 48,
+    lineHeight: 60,
+    paddingTop: 12,
     color: "#123524",
     textAlign: "right",
     writingDirection: "rtl",
@@ -723,7 +724,8 @@ const styles = StyleSheet.create({
 
   readerTitle: {
     fontSize: 40,
-    lineHeight: 64,
+    lineHeight: 78,
+    paddingTop: 16,
     color: "#123524",
     textAlign: "center",
     writingDirection: "rtl",

@@ -1,13 +1,13 @@
 import React from "react";
 
 import {
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    View,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 export default function AboutScreen() {
@@ -99,7 +99,8 @@ const styles = StyleSheet.create({
 
   appName: {
     fontSize: 42,
-    lineHeight: 68,
+    lineHeight: 82,
+    paddingTop: 16,
     color: "#FFF6D9",
     textAlign: "center",
     fontFamily: "IranNastaliq",
@@ -133,7 +134,8 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     fontSize: 28,
-    lineHeight: 48,
+    lineHeight: 60,
+    paddingTop: 12,
     color: "#123524",
     textAlign: "right",
     marginBottom: 14,
