@@ -13,6 +13,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -28,16 +29,18 @@ I18nManager.forceRTL(true);
 const STORAGE_KEY = "BOOKMARKS";
 
 export default function HomeScreen() {
+  const { width } = useWindowDimensions();
+  const cardWidth = width;
+
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("همه");
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [selectedPoem, setSelectedPoem] = useState<any>(null);
   const [selectedPoet, setSelectedPoet] = useState<any>(null);
-  const [currentPage, setCurrentPage] = useState(1);
   const [poemFontSize, setPoemFontSize] = useState(18);
+  const [currentSwipeIndex, setCurrentSwipeIndex] = useState(0);
 
   const fadeAnim = useState(new Animated.Value(0))[0];
-  const poemsPerPage = 10;
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((saved) => {
@@ -46,7 +49,7 @@ export default function HomeScreen() {
   }, []);
 
   useEffect(() => {
-    setCurrentPage(1);
+    setCurrentSwipeIndex(0);
   }, [search, activeTag]);
 
   useEffect(() => {
@@ -94,7 +97,6 @@ ${poem.text}
 
   const openRandomPoem = () => {
     if (poems.length === 0) return;
-
     const randomIndex = Math.floor(Math.random() * poems.length);
     setSelectedPoem(poems[randomIndex]);
   };
@@ -119,14 +121,13 @@ ${poem.text}
     return matchSearch && matchTag;
   });
 
-  const totalPages = Math.ceil(filteredPoems.length / poemsPerPage);
+  const handleSwipe = (event: any) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offsetX / cardWidth);
+    setCurrentSwipeIndex(index);
+  };
 
-  const paginatedPoems = filteredPoems.slice(
-    (currentPage - 1) * poemsPerPage,
-    currentPage * poemsPerPage,
-  );
-
-  const renderPoemCard = (item: any) => {
+  const renderSwipeCard = (item: any) => {
     const saved = bookmarks.includes(item.id);
     const poet = getPoet(item.poetId);
     const poemNumber = poems.findIndex((poem) => poem.id === item.id) + 1;
@@ -134,6 +135,7 @@ ${poem.text}
     return (
       <Animated.View
         style={{
+          width: cardWidth,
           opacity: fadeAnim,
           transform: [
             {
@@ -146,37 +148,36 @@ ${poem.text}
         }}
       >
         <TouchableOpacity
-          style={styles.card}
+          style={styles.swipeCard}
           onPress={() => setSelectedPoem(item)}
+          activeOpacity={0.9}
         >
-          <View style={styles.cardAccent} />
-
-          <View style={styles.cardContent}>
-            <View style={styles.cardMetaRow}>
-              <Text style={styles.poemNumberBadge}>شعر شماره {poemNumber}</Text>
-              <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
-            </View>
-
-            <Text style={styles.cardTitle}>{item.title}</Text>
-
-            <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
-              <Text style={styles.poet}>شاعر: {poet?.name}</Text>
-            </TouchableOpacity>
-
-            <View style={styles.previewBox}>
-              <Text style={styles.preview} numberOfLines={3}>
-                {item.text}
-              </Text>
-            </View>
-
-            <View style={styles.cardTags}>
-              {item.hashtags.map((tag: string) => (
-                <Text key={tag} style={styles.smallTag}>
-                  {tag}
-                </Text>
-              ))}
-            </View>
+          <View style={styles.cardMetaRow}>
+            <Text style={styles.poemNumberBadge}>شعر شماره {poemNumber}</Text>
+            <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
           </View>
+
+          <Text style={styles.cardTitle}>{item.title}</Text>
+
+          <TouchableOpacity onPress={() => setSelectedPoet(poet)}>
+            <Text style={styles.poet}>شاعر: {poet?.name}</Text>
+          </TouchableOpacity>
+
+          <View style={styles.previewBox}>
+            <Text style={styles.preview} numberOfLines={9}>
+              {item.text}
+            </Text>
+          </View>
+
+          <View style={styles.cardTags}>
+            {item.hashtags.map((tag: string) => (
+              <Text key={tag} style={styles.smallTag}>
+                #{tag}
+              </Text>
+            ))}
+          </View>
+
+          <Text style={styles.openHint}>برای خواندن کامل لمس کنید</Text>
         </TouchableOpacity>
       </Animated.View>
     );
@@ -203,7 +204,7 @@ ${poem.text}
           <View style={styles.readerTagBox}>
             {selectedPoet.hashtags.map((tag: string) => (
               <Text key={tag} style={styles.readerTag}>
-                {tag}
+                #{tag}
               </Text>
             ))}
           </View>
@@ -301,7 +302,7 @@ ${poem.text}
           <View style={styles.readerTagBox}>
             {selectedPoem.hashtags.map((tag: string) => (
               <Text key={tag} style={styles.readerTag}>
-                {tag}
+                #{tag}
               </Text>
             ))}
           </View>
@@ -332,13 +333,13 @@ ${poem.text}
         <Text style={styles.logo}>☘</Text>
         <Text style={styles.appTitle}>کتاب شعر فارسی</Text>
         <Text style={styles.appSubtitle}>
-          خواندن، جستجو و ذخیره شعرهای دلخواه
+          ورق بزنید، جستجو کنید و شعرهای دلخواه را ذخیره کنید
         </Text>
       </View>
 
       <TextInput
         style={styles.search}
-        placeholder="جستجو در عنوان، شاعر، متن یا هشتگ..."
+        placeholder="جستجو در عنوان، شاعر، متن یا دسته‌بندی..."
         placeholderTextColor="#78947f"
         value={search}
         onChangeText={setSearch}
@@ -376,51 +377,34 @@ ${poem.text}
                   activeTag === tag && styles.activeTagText,
                 ]}
               >
-                {tag}
+                {tag === "همه" ? "همه" : `#${tag}`}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
       </View>
 
+      <View style={styles.swipeInfo}>
+        <Text style={styles.swipeInfoText}>
+          {filteredPoems.length > 0
+            ? `شعر ${currentSwipeIndex + 1} از ${filteredPoems.length}`
+            : "شعری پیدا نشد"}
+        </Text>
+      </View>
+
       <FlatList
-        data={paginatedPoems}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
+        data={filteredPoems}
+        keyExtractor={(item) => item.id.toString()}
+        horizontal
+        pagingEnabled
+        inverted
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={handleSwipe}
+        contentContainerStyle={{
+          alignItems: "center",
+        }}
+        renderItem={({ item }) => renderSwipeCard(item)}
         ListEmptyComponent={<Text style={styles.empty}>شعری پیدا نشد.</Text>}
-        ListFooterComponent={
-          totalPages > 1 ? (
-            <View style={styles.pagination}>
-              <TouchableOpacity
-                style={[
-                  styles.pageButton,
-                  currentPage === 1 && styles.disabledButton,
-                ]}
-                disabled={currentPage === 1}
-                onPress={() => setCurrentPage(currentPage - 1)}
-              >
-                <Text style={styles.pageButtonText}>قبلی</Text>
-              </TouchableOpacity>
-
-              <Text style={styles.pageInfo}>
-                صفحه {currentPage} از {totalPages}
-              </Text>
-
-              <TouchableOpacity
-                style={[
-                  styles.pageButton,
-                  currentPage === totalPages && styles.disabledButton,
-                ]}
-                disabled={currentPage === totalPages}
-                onPress={() => setCurrentPage(currentPage + 1)}
-              >
-                <Text style={styles.pageButtonText}>بعدی</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null
-        }
-        renderItem={({ item }) => renderPoemCard(item)}
       />
     </SafeAreaView>
   );
@@ -437,17 +421,17 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: "#174B34",
     borderRadius: 30,
-    paddingVertical: 28,
-    paddingHorizontal: 22,
+    paddingVertical: 22,
+    paddingHorizontal: 20,
     marginTop: 8,
     borderWidth: 1,
     borderColor: "#D7BD73",
   },
 
   logo: {
-    fontSize: 34,
+    fontSize: 32,
     textAlign: "center",
-    marginBottom: 8,
+    marginBottom: 6,
   },
 
   appTitle: {
@@ -470,11 +454,11 @@ const styles = StyleSheet.create({
   search: {
     backgroundColor: "#FFF9E8",
     borderRadius: 20,
-    paddingVertical: 14,
+    paddingVertical: 13,
     paddingHorizontal: 18,
     fontSize: 16,
     color: "#0B2B1D",
-    marginTop: 18,
+    marginTop: 14,
     writingDirection: "rtl",
     textAlign: "right",
     fontFamily: "Vazirmatn",
@@ -483,8 +467,8 @@ const styles = StyleSheet.create({
   randomButton: {
     backgroundColor: "#D7A93F",
     borderRadius: 20,
-    paddingVertical: 12,
-    marginTop: 12,
+    paddingVertical: 11,
+    marginTop: 10,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
@@ -502,7 +486,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "flex-end",
     marginTop: 8,
-    marginBottom: 8,
+    marginBottom: 4,
   },
 
   tagList: {
@@ -514,8 +498,8 @@ const styles = StyleSheet.create({
 
   tagButton: {
     backgroundColor: "#DDE8D9",
-    paddingVertical: 9,
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 15,
     borderRadius: 24,
     marginLeft: 8,
   },
@@ -536,29 +520,27 @@ const styles = StyleSheet.create({
     fontFamily: "VazirmatnBold",
   },
 
-  list: {
-    paddingTop: 4,
-    paddingBottom: 45,
+  swipeInfo: {
+    alignItems: "center",
+    marginBottom: 8,
   },
 
-  card: {
+  swipeInfoText: {
+    color: "#FFF6D9",
+    fontSize: 14,
+    fontFamily: "VazirmatnBold",
+    writingDirection: "rtl",
+  },
+
+  swipeCard: {
     backgroundColor: "#FFFDF4",
-    borderRadius: 28,
-    marginBottom: 18,
+    borderRadius: 30,
+    paddingVertical: 22,
+    paddingHorizontal: 28,
+    marginBottom: 22,
     borderWidth: 1,
     borderColor: "#E1CB87",
-    overflow: "hidden",
-    flexDirection: "row-reverse",
-  },
-
-  cardAccent: {
-    width: 7,
-    backgroundColor: "#D7A93F",
-  },
-
-  cardContent: {
-    flex: 1,
-    padding: 20,
+    minHeight: "78%",
   },
 
   cardMetaRow: {
@@ -612,6 +594,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     borderRightWidth: 3,
     borderRightColor: "#D7A93F",
+    minHeight: 190,
   },
 
   preview: {
@@ -619,7 +602,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
     writingDirection: "rtl",
     fontSize: 16,
-    lineHeight: 30,
+    lineHeight: 31,
     fontFamily: "Vazirmatn",
   },
 
@@ -642,6 +625,15 @@ const styles = StyleSheet.create({
     fontFamily: "Vazirmatn",
   },
 
+  openHint: {
+    color: "#8A6A22",
+    textAlign: "center",
+    marginTop: 18,
+    fontSize: 13,
+    fontFamily: "VazirmatnBold",
+    writingDirection: "rtl",
+  },
+
   empty: {
     color: "#FFF6D9",
     textAlign: "center",
@@ -649,39 +641,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     writingDirection: "rtl",
     fontFamily: "Vazirmatn",
-  },
-
-  pagination: {
-    flexDirection: "row-reverse",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 10,
-    marginBottom: 30,
-  },
-
-  pageButton: {
-    backgroundColor: "#D7A93F",
-    paddingVertical: 10,
-    paddingHorizontal: 22,
-    borderRadius: 20,
-  },
-
-  disabledButton: {
-    opacity: 0.4,
-  },
-
-  pageButtonText: {
-    color: "#fff",
-    fontSize: 15,
-    writingDirection: "rtl",
-    fontFamily: "VazirmatnBold",
-  },
-
-  pageInfo: {
-    color: "#FFF6D9",
-    fontSize: 15,
-    writingDirection: "rtl",
-    fontFamily: "VazirmatnBold",
+    width: "100%",
   },
 
   readerTop: {
