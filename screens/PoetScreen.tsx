@@ -13,6 +13,10 @@ import {
 import { poems } from "../data/poems";
 import { poets } from "../data/poet";
 
+const toPersianNumber = (num: number) => {
+  return num.toString().replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[parseInt(d)]);
+};
+
 export default function PoetScreen() {
   const poet = poets[0];
   const poetPoems = poems.filter((poem) => poem.poetId === poet.id);
@@ -29,7 +33,9 @@ export default function PoetScreen() {
 
           <Text style={styles.poetMeta}>زادگاه: {poet.birthplace}</Text>
           <Text style={styles.poetMeta}>سبک: {poet.style}</Text>
-          <Text style={styles.poetMeta}>تعداد اشعار: {poetPoems.length}</Text>
+          <Text style={styles.poetMeta}>
+            تعداد اشعار: {toPersianNumber(poetPoems.length)}
+          </Text>
 
           <View style={styles.tagsRow}>
             {poet.hashtags.map((tag: string) => (
@@ -51,7 +57,7 @@ export default function PoetScreen() {
           {poetPoems.map((poem, index) => (
             <View key={poem.id} style={styles.poemItem}>
               <Text style={styles.poemItemText}>
-                شعر شماره {index + 1}: {poem.title}
+                شعر شماره {toPersianNumber(index + 1)}: {poem.title}
               </Text>
             </View>
           ))}

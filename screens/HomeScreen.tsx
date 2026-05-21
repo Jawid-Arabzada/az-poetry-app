@@ -26,6 +26,10 @@ import { poets } from "../data/poet";
 I18nManager.allowRTL(true);
 I18nManager.forceRTL(true);
 
+const toPersianNumber = (num: number) => {
+  return num.toString().replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[parseInt(d)]);
+};
+
 const STORAGE_KEY = "BOOKMARKS";
 
 export default function HomeScreen() {
@@ -153,7 +157,9 @@ ${poem.text}
           activeOpacity={0.9}
         >
           <View style={styles.cardMetaRow}>
-            <Text style={styles.poemNumberBadge}>شعر شماره {poemNumber}</Text>
+            <Text style={styles.poemNumberBadge}>
+              شعر شماره {toPersianNumber(poemNumber)}
+            </Text>
             <Text style={styles.star}>{saved ? "★" : "☆"}</Text>
           </View>
 
@@ -228,7 +234,7 @@ ${poem.text}
               }}
             >
               <Text style={styles.poetPoemText}>
-                شعر شماره {index + 1}: {poem.title}
+                شعر شماره {toPersianNumber(index + 1)}: {poem.title}
               </Text>
             </TouchableOpacity>
           ))}
@@ -387,7 +393,7 @@ ${poem.text}
       <View style={styles.swipeInfo}>
         <Text style={styles.swipeInfoText}>
           {filteredPoems.length > 0
-            ? `شعر ${currentSwipeIndex + 1} از ${filteredPoems.length}`
+            ? `شعر ${toPersianNumber(currentSwipeIndex + 1)} از ${toPersianNumber(filteredPoems.length)}`
             : "شعری پیدا نشد"}
         </Text>
       </View>

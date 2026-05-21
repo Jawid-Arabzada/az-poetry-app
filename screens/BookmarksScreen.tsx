@@ -19,6 +19,9 @@ import { poems } from "../data/poems";
 import { poets } from "../data/poet";
 
 const STORAGE_KEY = "BOOKMARKS";
+const toPersianNumber = (num: number) => {
+  return num.toString().replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[parseInt(d)]);
+};
 
 export default function BookmarksScreen() {
   const [bookmarks, setBookmarks] = useState<string[]>([]);
@@ -121,7 +124,9 @@ export default function BookmarksScreen() {
               style={styles.card}
               onPress={() => setSelectedPoem(item)}
             >
-              <Text style={styles.number}>شعر شماره {index + 1}</Text>
+              <Text style={styles.number}>
+                شعر شماره {toPersianNumber(index + 1)}
+              </Text>
 
               <View style={styles.cardTitleBox}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
